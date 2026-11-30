@@ -33,7 +33,7 @@ Route dev commands through the [`justfile`](justfile). Bare `just` lists every v
 
 ## Safety
 
-A value reaches the aws CLI on stdin and never argv, a log, or a file. One trailing newline is stripped and every write is read back. Never put a secret in a description. Keep the repo free of real account data, since trufflehog is the backstop and not the discipline.
+A value reaches the aws CLI on stdin and never argv, a log, or a file. One trailing newline is stripped and every write is read back. Never put a secret in a description. Keep the repo free of real account data.
 
 ## Cross-repo contracts
 
