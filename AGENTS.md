@@ -21,7 +21,7 @@ A native macOS app for AWS SSM Parameter Store: list, read, write, rotate, and d
 
 ## Repo boundaries
 
-Public on Forgejo and its GitHub mirror, so no parameter name, account id, host, or description from a real account belongs in any tracked file. Descriptions live in SSM's own Description field. The aosk yaml overlay is opt-in through `SSM_APP_REPO` or the `descriptionsRepo` preference, and the app never bundles an index.
+Public on GitHub, so no parameter name, account id, host, or description from a real account belongs in any tracked file. Descriptions live in SSM's own Description field. The aosk yaml overlay is opt-in through `SSM_APP_REPO` or the `descriptionsRepo` preference, and the app never bundles an index.
 
 ## Commands
 

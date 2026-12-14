@@ -6,20 +6,15 @@ How `SSM.app` reaches a Mac, and what is still open.
 
 `Casks/ssm.rb` in `coilyco/homebrew-tap` downloads `SSM-<version>-arm64.zip` from the GitHub release of this repo, checks its sha256, and installs `SSM.app` into the Homebrew appdir. It then clears `com.apple.quarantine` on the installed bundle.
 
-- **Why GitHub.** Forgejo is tailnet-only, so brew cannot fetch from it anonymously. The fleet mirror timer copies Forgejo release assets to GitHub, as it does for `aos`.
 - **Why the quarantine step.** The bundle is ad-hoc signed and not notarized, so Gatekeeper would refuse a quarantined copy. Notarizing needs an Apple Developer ID, which this repo does not have.
 - **Why arm64 only.** SwiftPM builds the host architecture with Command Line Tools alone, and a universal build needs Xcode.
 - **Appdir.** A cask `app` stanza installs into the Homebrew appdir. Landing in `~/Applications` is a per-host setting, `HOMEBREW_CASK_OPTS=--appdir=$HOME/Applications`, converged by ansible and never by the cask.
 
 ## Cutting a release
 
-A release is cut by hand on a Mac, because no Forgejo runner carries a macOS label and AppKit does not build on the Linux ones. Kai chose this over a macOS runner or GitHub Actions.
+**No release can be cut today (COI-4976).** `just release` and `just tap-cask` still call Forgejo, which was deleted on 2026-11-01 (COI-3075). The installed cask and the published releases are unaffected.
 
-1. From a clean checkout at `origin/main`, run `just release x.y.z`. It builds and zips the app, creates the Forgejo release `vx.y.z` at that commit, uploads the zip and its sha256, and reads the zip back through its public URL to compare the checksum. `--dry-run` stops after the build.
-2. The fleet mirror copies the release assets to GitHub, which is where the cask points.
-3. Run `just tap-cask x.y.z` to open the `homebrew-tap` pull request that points `Casks/ssm.rb` at the release, then merge it.
-
-A mirrored asset is never overwritten, so the verb refuses a tag whose release already has assets. A release left with none by an interrupted run, at the same commit, is finished instead. Cut a new version to redo one.
+The port has to keep these properties: a release is cut by hand on a Mac from a clean checkout at `origin/main`, the zip and its sha256 are read back through their public URL, and a release that already has assets is never overwritten. Kai chose the hand cut over a macOS runner or GitHub Actions.
 
 ## Descriptions
 
