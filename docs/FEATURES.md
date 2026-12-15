@@ -8,5 +8,5 @@ What ssm-app ships today.
 
 ## See also
 
-- [README.md](../README.md) - what this is and how to install it.
+- [README.md](../README.md) - what this is.
 - [AGENTS.md](../AGENTS.md) - repo-local operating rules.

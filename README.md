@@ -2,17 +2,6 @@
 
 A native macOS app for AWS SSM Parameter Store. It lists every parameter in a window, shows each one's type, version, and description, reveals a value on demand, and writes, rotates, and deletes under your own AWS profile.
 
-## Install
-
-```sh
-brew tap coilyco/tap
-brew install --cask coilyco/tap/ssm
-```
-
-The cask installs `SSM.app` into your Applications directory. To put it in `~/Applications`, install with `HOMEBREW_CASK_OPTS="--appdir=$HOME/Applications"`. The app shells out to the `aws` CLI, so `brew install awscli` and sign in with your own profile first.
-
-The bundle is ad-hoc signed and not notarized. The cask clears the download quarantine flag after install, which is what lets it open. See [docs/release.md](docs/release.md).
-
 ## Descriptions
 
 A parameter's description is SSM's own Description field, so it follows the parameter. Leaving the field empty on a replace keeps the one already there.
@@ -35,3 +24,4 @@ MIT, see [LICENSE](LICENSE).
 
 - [AGENTS.md](AGENTS.md) - repo-local operating rules.
 - [docs/FEATURES.md](docs/FEATURES.md) - inventory of what ships today.
+- [docs/release.md](docs/release.md) - how the app reaches a Mac.

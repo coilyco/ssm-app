@@ -68,5 +68,5 @@ The fleet runs one lane, and it authorizes the agent end to end. Pushing straigh
 
 ## See also
 
-- [README.md](README.md) - what this is and how to install it.
+- [README.md](README.md) - what this is.
 - [docs/FEATURES.md](docs/FEATURES.md) - inventory of what ships today.
