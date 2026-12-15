@@ -37,7 +37,7 @@ A value reaches the aws CLI on stdin and never argv, a log, or a file. One trail
 
 ## Cross-repo contracts
 
-The cask lives in `coilyco/homebrew-tap` and names this repo's GitHub release assets. The fleet mirror timer in infrastructure copies them across, and the per-host appdir is converged by ansible there.
+The cask lives in `coilyco/homebrew-tap` and names this repo's GitHub release assets. The per-host appdir is converged by ansible in infrastructure.
 
 ## Release
 

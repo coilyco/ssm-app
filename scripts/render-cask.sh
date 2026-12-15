@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Render the cask for one release. Usage: render-cask.sh <version> <sha256> <out>
-# The url names GitHub, where the mirror copies release assets.
+# The url names GitHub, where the release assets live.
 set -euo pipefail
 
 version="${1:?version}"
