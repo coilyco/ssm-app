@@ -1,4 +1,5 @@
 import AppKit
+import SsmCore
 import SwiftUI
 
 @main
@@ -94,6 +95,14 @@ enum Drive {
         check("rotation kept the type", model.parameters.first { $0.name == name }?.type == "SecureString")
         check("rotation kept the description", stateField(name, "Description") == "Driver test parameter" && model.descriptions[name] == "Driver test parameter")
         check("reveal returns what is stored", (try? await model.reveal(name)) == after)
+        let board = model.clipboard as? MemoryClipboard
+        await model.copy(name)
+        check("copy puts the stored value on the clipboard with no reveal step", board?.text == after)
+        check("the copy is marked concealed and transient", board?.types.contains(SecretCopier.concealedType) == true && board?.types.contains(SecretCopier.transientType) == true, "\(board?.types ?? [])")
+        check("the copy toast says when it clears and never carries the value", model.notice == SecretCopier.notice && !model.noticeFailed && !(model.notice ?? "").contains(after), model.notice ?? "nil")
+        let copied = board?.changeCount
+        await model.copy("/coilysiren/does-not-exist")
+        check("copying a missing parameter fails loudly and leaves the clipboard alone", model.noticeFailed && board?.changeCount == copied && board?.text == after, model.notice ?? "nil")
         let missing = await model.rotate(name: "/coilysiren/does-not-exist", length: 40, alphabet: .hex)
         if case .failed = missing { check("rotating a missing parameter fails cleanly", true) } else { check("rotating a missing parameter fails cleanly", false) }
 

@@ -195,6 +195,34 @@ check("add then remove restores the file byte for byte", removed == yaml)
 check("removing an absent name does nothing", Descriptions.remove(yaml, name: "/nope/x") == nil)
 check("a file with no final newline stays that way", !Descriptions.set(String(yaml.dropLast()), name: "/coilysiren/q", description: "d")!.hasSuffix("\n"))
 
+// Copying: the clipboard rules run against an in-memory sink, never the real pasteboard.
+do {
+    let board = MemoryClipboard()
+    var timers: [(delay: TimeInterval, fire: () -> Void)] = []
+    let copier = SecretCopier(sink: board) { delay, work in timers.append((delay, work)) }
+    copier.copy(sentinel + "-clip")
+    check("copy puts the value on the clipboard", board.text == sentinel + "-clip")
+    check("copy marks the item concealed and transient", board.types.contains("org.nspasteboard.ConcealedType") && board.types.contains("org.nspasteboard.TransientType"), "\(board.types)")
+    check("copy schedules one clear, 60 seconds out", timers.count == 1 && timers[0].delay == 60, "\(timers.map(\.delay))")
+    check("the toast names the delay and never the value", SecretCopier.notice == "Copied, clears in 60s")
+    timers[0].fire()
+    check("the clear empties a clipboard nothing has touched", board.text == nil && board.types.isEmpty)
+
+    timers.removeAll()
+    copier.copy("first")
+    _ = board.replace(with: "something the user copied next", markers: [])
+    timers[0].fire()
+    check("the clear leaves newer content alone", board.text == "something the user copied next")
+
+    timers.removeAll()
+    copier.copy("one")
+    copier.copy("two")
+    timers[0].fire()
+    check("an earlier copy's timer does not clear a later copy", board.text == "two")
+    timers[1].fire()
+    check("the later copy's own timer clears it", board.text == nil)
+}
+
 // Profiles.
 let config = "[default]\nregion = us-east-1\n\n[profile admin]\nsso_session = s\n[profile readonly]\n[sso-session s]\nsso_region = us-east-1\n"
 check("profiles come from default and profile sections only", AwsProfiles.names(in: config) == ["default", "admin", "readonly"], "\(AwsProfiles.names(in: config))")
