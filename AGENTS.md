@@ -33,7 +33,7 @@ Route dev commands through the [`justfile`](justfile). Bare `just` lists every v
 
 ## Safety
 
-A value reaches the aws CLI on stdin and never argv, a log, or a file. One trailing newline is stripped and every write is read back. Never put a secret in a description. Keep the repo free of real account data.
+A value reaches the aws CLI on stdin and never argv, a log, or a file. One trailing newline is stripped and every write is read back. Never put a secret in a description. Keep the repo free of real account data. A copied value goes to the clipboard through `SecretCopier` only, marked concealed and transient and cleared after 60 seconds, and no code path logs or displays it.
 
 ## Cross-repo contracts
 

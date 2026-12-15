@@ -45,12 +45,16 @@ final class AppModel: ObservableObject {
     @Published var loading = false
     @Published var failure: AwsFailure?
     @Published var notice: String?
+    @Published var noticeFailed = false
     @Published var sheet: Sheet?
 
     let executable: String?
     /// Set only when SSM_APP_REPO or the descriptionsRepo preference names a checkout holding data/ssm-descriptions.yaml.
     /// Nil is the ordinary installed state, and descriptions then live in SSM alone.
     let descriptionsURL: URL?
+    /// The real pasteboard, or an in-memory one under the headless driver so a check never touches the clipboard.
+    let clipboard: ClipboardSink
+    let copier: SecretCopier
 
     init() {
         executable = AwsCli.locate()
@@ -68,6 +72,8 @@ final class AppModel: ObservableObject {
         let repo = environment["SSM_APP_REPO"] ?? (driving ? nil : UserDefaults.standard.string(forKey: "descriptionsRepo"))
         let file = repo.map { URL(fileURLWithPath: $0).appendingPathComponent("data/ssm-descriptions.yaml") }
         descriptionsURL = file.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
+        clipboard = driving ? MemoryClipboard() : PasteboardSink()
+        copier = SecretCopier(sink: clipboard)
     }
 
     var cli: AwsCli? {
@@ -154,8 +160,9 @@ final class AppModel: ObservableObject {
         return true
     }
 
-    func say(_ message: String) {
+    func say(_ message: String, failed: Bool = false) {
         notice = message
+        noticeFailed = failed
         Task {
             try? await Task.sleep(for: .seconds(9))
             if notice == message { notice = nil }
@@ -167,6 +174,20 @@ final class AppModel: ObservableObject {
     func reveal(_ name: String) async throws -> String {
         guard let cli else { throw AwsFailure(kind: .other, message: "The aws CLI was not found.") }
         return try await work { try cli.reveal(name: name).value }
+    }
+
+    /// Decrypts on demand and copies, so the value reaches the clipboard and never the screen or a log.
+    func copy(_ name: String) async {
+        guard let cli else { return say("The aws CLI was not found.", failed: true) }
+        do {
+            let value = try await work { try cli.reveal(name: name).value }
+            copier.copy(value)
+            say(SecretCopier.notice)
+        } catch let error as AwsFailure {
+            say("Could not copy. \(error.message)", failed: true)
+        } catch {
+            say("Could not copy. Something went wrong.", failed: true)
+        }
     }
 
     // MARK: Writing
@@ -250,17 +271,20 @@ final class AppModel: ObservableObject {
     }
 }
 
-enum Clipboard {
-    /// Copies a value, marks it concealed so clipboard managers skip it, and clears it after a delay
-    /// unless something else has been copied since.
-    static func copySecret(_ value: String, clearAfter seconds: Double = 30) {
-        let board = NSPasteboard.general
+/// NSPasteboard behind the core's sink. The markers ride on the same item as the text, as nspasteboard.org describes.
+final class PasteboardSink: ClipboardSink {
+    private let board = NSPasteboard.general
+
+    var changeCount: Int { board.changeCount }
+
+    func replace(with value: String, markers: [String]) -> Int {
         board.clearContents()
-        board.declareTypes([.string, NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")], owner: nil)
-        board.setString(value, forType: .string)
-        let stamp = board.changeCount
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
-            if NSPasteboard.general.changeCount == stamp { NSPasteboard.general.clearContents() }
-        }
+        let item = NSPasteboardItem()
+        item.setString(value, forType: .string)
+        for marker in markers { item.setData(Data(), forType: NSPasteboard.PasteboardType(marker)) }
+        board.writeObjects([item])
+        return board.changeCount
     }
+
+    func clear() { board.clearContents() }
 }

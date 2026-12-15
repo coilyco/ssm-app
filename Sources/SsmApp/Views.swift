@@ -89,7 +89,8 @@ struct NoticeBanner: View {
     var body: some View {
         if let notice = model.notice {
             HStack(spacing: 10) {
-                Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
+                Image(systemName: model.noticeFailed ? "exclamationmark.triangle.fill" : "checkmark.seal.fill")
+                    .foregroundStyle(model.noticeFailed ? Color.orange : Color.green)
                 Text(notice).font(.callout).fixedSize(horizontal: false, vertical: true)
                 Button { model.notice = nil } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.plain).foregroundStyle(.secondary)
             }
@@ -145,6 +146,13 @@ struct ParameterTable: View {
                         Label(row.name, systemImage: row.type == "SecureString" ? "lock.fill" : "doc.text")
                             .labelStyle(.titleAndIcon).lineLimit(1).truncationMode(.middle)
                     }.width(min: 260, ideal: 360)
+                    TableColumn("") { row in
+                        if row.type == "SecureString" {
+                            Button { Task { await model.copy(row.name) } } label: { Image(systemName: "doc.on.doc") }
+                                .buttonStyle(.borderless)
+                                .help("Copy the value without showing it. The clipboard clears after \(Int(SecretCopier.clearAfter)) seconds.")
+                        }
+                    }.width(30)
                     TableColumn("Ver") { row in Text("\(row.version)").monospacedDigit().foregroundStyle(.secondary) }.width(36)
                     TableColumn("Modified") { row in
                         Text(row.modifiedDate?.formatted(date: .abbreviated, time: .omitted) ?? "").foregroundStyle(.secondary)
@@ -257,18 +265,23 @@ struct ParameterDetail: View {
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 HStack {
-                    Button { Clipboard.copySecret(value) } label: { Label("Copy", systemImage: "doc.on.doc") }
-                        .help("Copies, then clears the clipboard after 30 seconds")
+                    Button { model.copier.copy(value); model.say(SecretCopier.notice) } label: { Label("Copy", systemImage: "doc.on.doc") }
+                        .help("Copies, then clears the clipboard after \(Int(SecretCopier.clearAfter)) seconds")
                     Button { self.value = nil } label: { Label("Hide", systemImage: "eye.slash") }
                     Spacer()
                     Text("Hides in \(remaining)s").font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
             } else {
                 Text("Hidden. It is decrypted only when you ask.").foregroundStyle(.secondary)
-                Button { Task { await reveal() } } label: {
-                    if loadingValue { ProgressView().controlSize(.small) } else { Label("Reveal", systemImage: "eye") }
+                HStack {
+                    Button { Task { await reveal() } } label: {
+                        if loadingValue { ProgressView().controlSize(.small) } else { Label("Reveal", systemImage: "eye") }
+                    }
+                    .disabled(loadingValue)
+                    // Copy decrypts and copies without ever showing the value, so it stays enabled while hidden.
+                    Button { Task { await model.copy(parameter.name) } } label: { Label("Copy", systemImage: "doc.on.doc") }
+                        .help("Copies without showing the value, then clears the clipboard after \(Int(SecretCopier.clearAfter)) seconds")
                 }
-                .disabled(loadingValue)
             }
             if let problem { Text(problem).font(.callout).foregroundStyle(.red) }
         }

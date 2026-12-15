@@ -1,6 +1,10 @@
 # ssm-app
 
-A native macOS app for AWS SSM Parameter Store. It lists every parameter in a window, shows each one's type, version, and description, reveals a value on demand, and writes, rotates, and deletes under your own AWS profile.
+A native macOS app for AWS SSM Parameter Store. It lists every parameter in a window, shows each one's type, version, and description, reveals a value on demand, copies one without showing it, and writes, rotates, and deletes under your own AWS profile.
+
+## Copying
+
+Every SecureString row has a Copy button, and the detail pane has one beside Reveal, enabled whether or not the value is shown. It decrypts on demand and copies, and the value never reaches the screen. The item is marked concealed and transient (the nspasteboard.org markers that clipboard managers honour), and the clipboard is cleared after 60 seconds unless something else was copied since.
 
 ## Descriptions
 
