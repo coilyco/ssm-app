@@ -12,9 +12,13 @@ How `SSM.app` reaches a Mac, and what is still open.
 
 ## Cutting a release
 
-**No release can be cut today (COI-4976).** `just release` and `just tap-cask` still call Forgejo, which was deleted on 2026-11-01 (COI-3075). The installed cask and the published releases are unaffected.
+A release is cut by hand on a Mac from a clean checkout at `origin/main`. Kai chose that over a macOS runner or GitHub Actions, and the build needs macOS arm64 and an AppKit link, so nothing else can cut one today.
 
-The port has to keep these properties: a release is cut by hand on a Mac from a clean checkout at `origin/main`, the zip and its sha256 are read back through their public URL, and a release that already has assets is never overwritten. Kai chose the hand cut over a macOS runner or GitHub Actions.
+1. `just release x.y.z --dry-run` builds and zips the app and stops.
+2. `just release x.y.z` creates the GitHub release `vx.y.z` at that commit with `gh`, uploads the zip and its `.sha256`, and reads the zip back through its public URL. A release that already has assets is never overwritten, and one with none at the same commit is finished instead of redone.
+3. `just tap-cask x.y.z` opens the `homebrew-tap` pull request that points `Casks/ssm.rb` at it, reading the checksum from the release. Add `--dry-run` to render the cask and diff it against the tap's with nothing pushed. Merging that pull request is what updates an installed app on its next `brew upgrade`.
+
+Both scripts use `gh` against GitHub and need a signed-in `gh`. Forgejo is gone (COI-3075).
 
 ## Descriptions
 
