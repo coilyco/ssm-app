@@ -1,0 +1,66 @@
+# Cut a release on a hosted macOS runner at a version tag, then open the tap PR.
+# A pull request touching the build only compiles it. See docs/release.md.
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]*.[0-9]*.[0-9]*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "scripts/**"
+      - "Sources/**"
+      - "Package.swift"
+      - "build-app.sh"
+      - "justfile"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 40
+    if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install just
+        run: brew install just
+
+      - id: app
+        name: Mint the tap token before anything is published
+        uses: coilyco/agentic-os/actions/app-token@505a4cec1a48732287e29dd3e591ccb6a962db85
+        with:
+          app_id: ${{ secrets.COILYCO_OPS_APP_ID }}
+          private_key_base64: ${{ secrets.COILYCO_OPS_APP_PRIVATE_KEY_BASE64 }}
+          repositories: homebrew-tap
+          pull_requests: write
+
+      - name: Compile and package without publishing
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          VERSION: 0.0.0
+        run: just package
+
+      - name: Cut the release
+        if: ${{ github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: just release "${GITHUB_REF_NAME#v}"
+
+      - name: Open the tap pull request
+        if: ${{ github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GIT_AUTHOR_NAME: coilyco-ops
+          GIT_AUTHOR_EMAIL: coilyco-ops@coilysiren.me
+          GIT_COMMITTER_NAME: coilyco-ops
+          GIT_COMMITTER_EMAIL: coilyco-ops@coilysiren.me
+        run: gh auth setup-git && just tap-cask "${GITHUB_REF_NAME#v}"

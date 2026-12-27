@@ -16,7 +16,7 @@ A native macOS app for AWS SSM Parameter Store: list, read, write, rotate, and d
 - `Sources/SsmApp` - the SwiftUI app and its model. `SSM_APP_DRIVE=1` runs the model flows headless against whatever aws it is pointed at.
 - `Sources/SsmCheck` - the check executable and the fake aws every check runs against. Nothing in this repo reaches AWS.
 - `Resources/AppIcon.icns` - the committed app icon, drawn by `scripts/make-icon.sh`. Swap the file to change the artwork, and the build copies it into the bundle.
-- `scripts/` - `package.sh` zips a release build, `release.sh` cuts a release by hand, `render-cask.sh` and `tap-cask.sh` render and propose the cask.
+- `scripts/` - `package.sh` zips a release build, `release.sh` cuts a release from the release workflow on a tag push, `render-cask.sh` and `tap-cask.sh` render and propose the cask.
 - [docs/release.md](docs/release.md) - how it installs, how a release is cut, and the signing caveat.
 
 ## Repo boundaries
@@ -29,7 +29,7 @@ Route dev commands through the [`justfile`](justfile). Bare `just` lists every v
 
 ## Validation
 
-`just check` runs the core checks and the model driver twice, with the overlay and without. Run `pre-commit run --all-files` before committing. The Linux CI runner cannot build AppKit, so CI runs the pre-commit suite only and `just check` is run on a Mac.
+`just check` runs the core checks and the model driver twice, with the overlay and without. Run `pre-commit run --all-files` before committing. The Linux CI runner cannot build AppKit, so CI runs the pre-commit suite only and `just check` is run on a Mac. The release workflow compiles `SsmApp` on a hosted macOS runner.
 
 ## Safety
 
