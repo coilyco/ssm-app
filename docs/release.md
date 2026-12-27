@@ -12,14 +12,13 @@ How `SSM.app` reaches a Mac, and what is still open.
 
 ## Cutting a release
 
-Pushing a version tag cuts the release, so no Mac is involved (COI-5137). `.github/workflows/release.yml` runs on a hosted `macos-15` arm64 runner, because the build needs macOS arm64 and an AppKit link.
+Pushing a version tag cuts the release, so no Mac is involved (COI-5137). `.github/workflows/release.yml` runs on a hosted `macos-15` arm64 runner, because the build needs macOS arm64 and an AppKit link. It uses this repo's own token and no App key.
 
 1. Push the tag from a clean `origin/main`: `git tag vX.Y.Z origin/main && git push origin vX.Y.Z`.
-2. The workflow mints an App token for `homebrew-tap` first, so a missing secret fails before anything is published. `COILYCO_OPS_APP_ID` and `COILYCO_OPS_APP_PRIVATE_KEY_BASE64` must reach this repo, and the App needs pull requests write on the tap.
-3. `just release x.y.z` builds and zips the app, creates the GitHub release at that commit, uploads the zip and its `.sha256`, and reads the zip back through its public URL. A release that already has assets is never overwritten.
-4. `just tap-cask x.y.z` opens the `homebrew-tap` pull request that points `Casks/ssm.rb` at it. Merging it updates an installed app on its next `brew upgrade`.
+2. `just release x.y.z` builds and zips the app, creates the GitHub release at that commit, uploads the zip and its `.sha256`, and reads the zip back through its public URL. A release that already has assets is never overwritten.
+3. The `ssm-cask` workflow in `coilyco/homebrew-tap` reads the latest release daily, and when the cask is behind it runs `just tap-cask x.y.z` from this repo and opens the pull request that points `Casks/ssm.rb` at it. Merging it updates an installed app on its next `brew upgrade`.
 
-`just release x.y.z --dry-run` and `just tap-cask x.y.z --dry-run` still run by hand with a signed-in `gh`, and push nothing. A pull request touching the build runs the compile and the token step without publishing.
+`just release x.y.z --dry-run` and `just tap-cask x.y.z --dry-run` still run by hand with a signed-in `gh`, and push nothing. A pull request touching the build runs the compile without publishing.
 
 ## Descriptions
 
