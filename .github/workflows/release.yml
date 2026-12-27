@@ -34,6 +34,12 @@ jobs:
       - name: Install just
         run: brew install just
 
+      - name: Compile and package without publishing
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          VERSION: 0.0.0
+        run: just package
+
       - id: app
         name: Mint the tap token before anything is published
         uses: coilyco/agentic-os/actions/app-token@505a4cec1a48732287e29dd3e591ccb6a962db85
@@ -42,12 +48,6 @@ jobs:
           private_key_base64: ${{ secrets.COILYCO_OPS_APP_PRIVATE_KEY_BASE64 }}
           repositories: homebrew-tap
           pull_requests: write
-
-      - name: Compile and package without publishing
-        if: ${{ github.event_name == 'pull_request' }}
-        env:
-          VERSION: 0.0.0
-        run: just package
 
       - name: Cut the release
         if: ${{ github.event_name == 'push' }}
