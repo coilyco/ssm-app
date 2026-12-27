@@ -12,13 +12,13 @@ How `SSM.app` reaches a Mac, and what is still open.
 
 ## Cutting a release
 
-A release is cut by hand on a Mac from a clean checkout at `origin/main`. Kai chose that over a macOS runner or GitHub Actions, and the build needs macOS arm64 and an AppKit link, so nothing else can cut one today.
+Pushing a version tag cuts the release, so no Mac is involved (COI-5137). `.github/workflows/release.yml` runs on a hosted `macos-15` arm64 runner, because the build needs macOS arm64 and an AppKit link. It uses this repo's own token and no App key.
 
-1. `just release x.y.z --dry-run` builds and zips the app and stops.
-2. `just release x.y.z` creates the GitHub release `vx.y.z` at that commit with `gh`, uploads the zip and its `.sha256`, and reads the zip back through its public URL. A release that already has assets is never overwritten, and one with none at the same commit is finished instead of redone.
-3. `just tap-cask x.y.z` opens the `homebrew-tap` pull request that points `Casks/ssm.rb` at it, reading the checksum from the release. Add `--dry-run` to render the cask and diff it against the tap's with nothing pushed. Merging that pull request is what updates an installed app on its next `brew upgrade`.
+1. Push the tag from a clean `origin/main`: `git tag vX.Y.Z origin/main && git push origin vX.Y.Z`.
+2. `just release x.y.z` builds and zips the app, creates the GitHub release at that commit, uploads the zip and its `.sha256`, and reads the zip back through its public URL. A release that already has assets is never overwritten.
+3. The `ssm-cask` workflow in `coilyco/homebrew-tap` reads the latest release daily, and when the cask is behind it runs `just tap-cask x.y.z` from this repo and opens the pull request that points `Casks/ssm.rb` at it. Merging it updates an installed app on its next `brew upgrade`.
 
-Both scripts use `gh` against GitHub and need a signed-in `gh`. Forgejo is gone (COI-3075).
+`just release x.y.z --dry-run` and `just tap-cask x.y.z --dry-run` still run by hand with a signed-in `gh`, and push nothing. A pull request touching the build runs the compile without publishing.
 
 ## Descriptions
 

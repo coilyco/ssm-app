@@ -18,13 +18,13 @@ check *ARGS:
 package:
     @bash scripts/package.sh
 
-# Cut a release by hand on a Mac, pass x.y.z and optionally --dry-run, and see docs/release.md.
+# Cut a release, pass x.y.z and optionally --dry-run. The release workflow runs it on a tag push, see docs/release.md.
 release *ARGS:
     @bash scripts/release.sh "$@"
 
-# Open the homebrew-tap pull request that points the ssm cask at a released x.y.z.
-tap-cask VERSION:
-    @bash scripts/tap-cask.sh "{{VERSION}}"
+# Open the homebrew-tap pull request that points the ssm cask at a released x.y.z, --dry-run pushes nothing.
+tap-cask VERSION *ARGS:
+    @bash scripts/tap-cask.sh "{{VERSION}}" {{ARGS}}
 
 # Run the full pre-commit suite, which is what CI runs.
 ci:

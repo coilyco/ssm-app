@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cut a release by hand on a Mac. Usage: release.sh <x.y.z> [--dry-run]
+# Cut a release, run by the release workflow. Usage: release.sh <x.y.z> [--dry-run]
 # Builds and zips the app, creates the GitHub release at origin/main, uploads the zip
 # and its sha256, then reads the zip back through its public URL.
 set -euo pipefail

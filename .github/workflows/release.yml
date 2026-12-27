@@ -1,0 +1,46 @@
+# Cut a release on a hosted macOS runner at a version tag, with the repo's own token.
+# A pull request touching the build only compiles it. See docs/release.md.
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]*.[0-9]*.[0-9]*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "scripts/**"
+      - "Sources/**"
+      - "Package.swift"
+      - "build-app.sh"
+      - "justfile"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install just
+        run: brew install just
+
+      - name: Compile and package without publishing
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          VERSION: 0.0.0
+        run: just package
+
+      - name: Cut the release
+        if: ${{ github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: just release "${GITHUB_REF_NAME#v}"
