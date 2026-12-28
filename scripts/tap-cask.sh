@@ -9,7 +9,7 @@ version="${1:?usage: tap-cask.sh <x.y.z> [--dry-run]}"
 dry=0
 [ "${2:-}" = "--dry-run" ] && dry=1
 tag="v${version}"
-asset="SSM-${version}-arm64.zip"
+asset="SSM-${version}-universal.zip"
 
 fail() { echo "tap-cask: $*" >&2; exit 1; }
 

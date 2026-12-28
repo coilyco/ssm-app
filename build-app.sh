@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
 # Build SSM.app from the SwiftPM package. Usage: [VERSION=x.y.z] build-app.sh [--no-open]
-# Command Line Tools are enough, no Xcode. The bundle is ad-hoc signed, not notarized.
+# A universal binary (arm64, x86_64) from Command Line Tools. Ad-hoc signed.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 app="$here/.build/SSM.app"
 version="${VERSION:-0.0.0-dev}"
 
-swift build -c release --package-path "$here" --product SsmApp
-bin="$(swift build -c release --package-path "$here" --show-bin-path)/SsmApp"
+# One build per arch, joined with lipo, since that needs no Xcode. ARCHS overrides.
+slices=()
+for arch in ${ARCHS:-arm64 x86_64}; do
+  triple="$arch-apple-macosx14.0"
+  swift build -c release --package-path "$here" --product SsmApp --triple "$triple"
+  slices+=("$(swift build -c release --package-path "$here" --triple "$triple" --show-bin-path)/SsmApp")
+done
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$bin" "$app/Contents/MacOS/SSM"
+lipo -create "${slices[@]}" -output "$app/Contents/MacOS/SSM"
 # A committed .icns, since SwiftPM under Command Line Tools cannot build an asset catalog.
 cp "$here/Resources/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
 cat > "$app/Contents/Info.plist" <<PLIST
